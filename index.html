@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>مساعد الأستاذ</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<link rel="manifest" href="manifest.json">
+<script src="xlsx.full.min.js"></script>
+<style>
+:root{--bg:#eef2f4;--card:#fff;--tx:#17202a;--mut:#667385;--bd:#dde3ea;--pri:#0f766e;--pri2:#14958a;--prit:#fff;--bad:#d9480f;--ok:#15803d;--lowbg:#fff4ec;--okbg:#ecfaf1}
+@media (prefers-color-scheme:dark){:root{--bg:#10151b;--card:#1a212a;--tx:#e8ecf1;--mut:#98a5b4;--bd:#2c3744;--pri:#0f766e;--pri2:#0a5a54;--bad:#fb923c;--ok:#4ade80;--lowbg:#2b1d14;--okbg:#14261b;color-scheme:dark}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,Tahoma,"Segoe UI",Arial,sans-serif;line-height:1.6;padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))}
+header{position:sticky;top:0;z-index:10;background:linear-gradient(135deg,var(--pri),var(--pri2));color:#fff;padding:calc(10px + env(safe-area-inset-top,0px)) 14px 12px;display:flex;align-items:center;gap:10px;box-shadow:0 2px 10px #0003}
+header h1{margin:0;font-size:1.15rem;flex:1}header small{display:block;font-weight:400;opacity:.85;font-size:.78rem}
+header button{background:#ffffff26;border:0;color:#fff;border-radius:10px;width:40px;height:40px;font-size:1.2rem}
+main{max-width:640px;margin:0 auto;padding:14px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:0 1px 3px #0000000d}
+h2{font-size:1rem;margin:0 0 10px}
+label{display:block;font-size:.82rem;color:var(--mut);margin:0 0 4px}
+input,select,textarea,button{font:inherit;color:var(--tx)}
+input,select,textarea{width:100%;padding:12px;border:1.5px solid var(--bd);border-radius:12px;background:var(--bg);outline:0}
+input:focus,select:focus,textarea:focus{border-color:var(--pri)}
+textarea{min-height:110px}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:14px;border-radius:14px;border:1.5px solid var(--bd);background:var(--card);font-weight:700;margin-top:10px}
+.btn.p{background:var(--pri);border-color:var(--pri);color:var(--prit)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.full{grid-column:1/-1}
+.hide{display:none!important}.msg{color:var(--bad);font-size:.88rem;margin-top:10px}
+.st{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:10px 12px;margin-bottom:8px}
+.top{display:flex;align-items:center;gap:10px}
+.n{min-width:26px;height:26px;border-radius:50%;background:var(--bg);color:var(--mut);font-size:.78rem;display:grid;place-items:center}
+.nm{flex:1;font-weight:600;overflow-wrap:anywhere}
+.g{width:84px;text-align:center;font-size:1.25rem;font-weight:800;padding:8px}
+.g.ok{background:var(--okbg);border-color:var(--ok);color:var(--ok)}.g.low{background:var(--lowbg);border-color:var(--bad);color:var(--bad)}.g.bad{border-color:var(--bad);color:var(--bad);background:var(--lowbg)}
+.rm{margin-top:8px;padding:8px 10px;font-size:.9rem}
+#bar{position:fixed;inset:auto 0 0 0;background:var(--card);border-top:1px solid var(--bd);padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));z-index:10}
+#bar .in{max-width:640px;margin:0 auto;display:flex;gap:10px;align-items:center}
+.stat{flex:1;font-size:.8rem;color:var(--mut)}.stat b{color:var(--tx)}
+.prog{height:6px;background:var(--bd);border-radius:6px;margin-top:5px;overflow:hidden}.prog i{display:block;height:100%;width:0;background:var(--pri);transition:width .2s}
+#bar .btn{width:auto;margin:0;padding:12px 18px}
+.thr{display:grid;grid-template-columns:80px 1fr;gap:8px;margin-bottom:8px}
+.sub{color:var(--mut);font-size:.85rem;margin:0 0 12px}
+details summary{font-weight:700;cursor:pointer}
+</style>
+</head>
+<body>
+<header><button id="back" class="hide" aria-label="رجوع">→</button><h1>📝 مساعد الأستاذ<small>إدخال النقاط والملاحظات دون إنترنت</small></h1></header>
+<main>
+<section id="home">
+  <div class="card">
+    <h2>ابدأ عملا جديدا</h2>
+    <p class="sub">اختر ملف Excel الخاص بالرقمنة من هاتفك، أو الصق قائمة الأسماء.</p>
+    <input type="file" id="file" class="hide" accept=".xlsx,.xls,.xlsm,.csv">
+    <button class="btn p" id="pick">📂 اختيار ملف Excel</button>
+    <textarea id="paste" placeholder="أو الصق الأسماء هنا (اسم في كل سطر)" style="margin-top:12px"></textarea>
+    <button class="btn" id="goPaste">📋 البدء بالقائمة الملصقة</button>
+    <div class="msg hide" id="m1"></div>
+  </div>
+  <div class="card hide" id="resume"><h2>عمل سابق غير مكتمل</h2><p class="sub" id="rinfo"></p><button class="btn p" id="rbtn">↩ متابعة العمل</button></div>
+</section>
+
+<section id="setup" class="hide">
+  <div class="card">
+    <h2>ضبط الأعمدة</h2>
+    <p class="sub">اختار التطبيق الأعمدة تلقائيا، صحّحها إن لزم.</p>
+    <div class="grid">
+      <div class="full"><label>الورقة</label><select id="sheet"></select></div>
+      <div><label>رقم سطر العناوين</label><input type="number" id="hdr" min="1" value="1" inputmode="numeric"></div>
+      <div><label>السلم (من كم؟)</label><input type="number" id="scale" value="20" min="1" inputmode="decimal"></div>
+      <div class="full"><label>عمود اللقب (اختياري)</label><select id="c1"></select></div>
+      <div class="full"><label>عمود الاسم</label><select id="c2"></select></div>
+      <div class="full"><label>عمود النقطة</label><select id="cg"></select></div>
+      <div class="full"><label>عمود الملاحظة (اختياري)</label><select id="cr"></select></div>
+    </div>
+    <button class="btn p" id="start">ابدأ الإدخال ←</button>
+    <div class="msg hide" id="m2"></div>
+  </div>
+</section>
+
+<section id="entry" class="hide">
+  <input id="q" placeholder="🔍 بحث عن تلميذ" style="margin-bottom:10px">
+  <div id="list"></div>
+  <details class="card"><summary>⚙ الملاحظات التلقائية</summary>
+    <p class="sub" style="margin-top:8px">الحد الأدنى بالمئة من السلم ثم الملاحظة. اكتب «غ» في خانة النقطة للغائب.</p><div id="thr"></div></details>
+  <div class="msg hide" id="m3"></div>
+</section>
+</main>
+
+<div id="bar" class="hide"><div class="in">
+  <div class="stat"><span><b id="cnt">0</b>/<b id="tot">0</b> · المعدل <b id="avg">—</b> · ناجحون <b id="pass">—</b></span><div class="prog"><i id="pb"></i></div></div>
+  <button class="btn p" id="exp">⬇ تصدير</button>
+</div></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+let wb=null,ws=null,fname='ملف',aoa=[],R0=0,C0=0,students=[],cfg={},scale=20;
+let thr=[{p:90,t:'ممتاز'},{p:80,t:'جيد جدا'},{p:70,t:'جيد'},{p:60,t:'حسن'},{p:50,t:'متوسط'},{p:30,t:'ضعيف'},{p:0,t:'ضعيف جدا'}];
+const AR='٠١٢٣٤٥٦٧٨٩';
+const show=id=>{['home','setup','entry'].forEach(s=>$(s).classList.toggle('hide',s!==id));$('bar').classList.toggle('hide',id!=='entry');$('back').classList.toggle('hide',id==='home');window.scrollTo(0,0)};
+const msg=(id,t)=>{$(id).textContent=t||'';$(id).classList.toggle('hide',!t)};
+const norm=s=>String(s).replace(/[٠-٩]/g,d=>AR.indexOf(d)).replace(/[٫,]/g,'.').trim();
+function parse(s){s=norm(s);if(s==='')return{v:null};if(/^(غ|abs)$/i.test(s))return{v:null,abs:true};if(!/^\d+(\.\d+)?$/.test(s))return{bad:true};const n=parseFloat(s);return n>scale?{bad:true}:{v:n}}
+const auto=g=>{const pc=g/scale*100;for(const x of thr)if(pc>=x.p)return x.t;return''};
+const colL=c=>XLSX.utils.encode_col(c+C0);
+
+$('back').onclick=()=>{if($('setup').classList.contains('hide'))show('home');else show('home');refreshResume()};
+$('pick').onclick=()=>$('file').click();
+$('file').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;msg('m1','');
+  try{fname=f.name.replace(/\.[^.]+$/,'');wb=XLSX.read(await f.arrayBuffer(),{type:'array'});
+    const sh=$('sheet');sh.innerHTML='';wb.SheetNames.forEach(n=>sh.add(new Option(n,n)));
+    show('setup');loadSheet();
+  }catch(err){msg('m1','تعذر قراءة الملف. تأكد أنه ملف Excel صالح.')}
+  e.target.value='';
+};
+$('sheet').onchange=loadSheet;$('hdr').onchange=fillCols;
+function loadSheet(){
+  ws=wb.Sheets[$('sheet').value];const rg=XLSX.utils.decode_range(ws['!ref']||'A1');R0=rg.s.r;C0=rg.s.c;
+  aoa=XLSX.utils.sheet_to_json(ws,{header:1,defval:'',blankrows:true});
+  let h=0;for(let i=0;i<Math.min(aoa.length,30);i++)if(aoa[i].filter(x=>String(x).trim()!=='').length>=3){h=i;break}
+  $('hdr').value=h+1;fillCols();
+}
+function fillCols(){
+  const row=aoa[(+$('hdr').value||1)-1]||[];const w=Math.max(row.length,1);
+  ['c1','c2','cg','cr'].forEach(id=>{const s=$(id);s.innerHTML='';if(id==='c1'||id==='cr')s.add(new Option('— بدون —','-1'));
+    for(let i=0;i<w;i++)s.add(new Option(colL(i)+' — '+(String(row[i]).trim()||'(فارغ)'),i))});
+  const find=re=>row.findIndex(x=>re.test(String(x)));const set=(id,i)=>{if(i>=0)$(id).value=i};
+  set('c2',find(/(^|\s)(ال)?اسم/));set('c1',find(/لقب/));set('cg',find(/نقط|علام|معدل|مراقب|فرض|اختبار/));set('cr',find(/ملاحظ|تقدير/));
+}
+$('goPaste').onclick=()=>{
+  const names=$('paste').value.split('\n').map(s=>s.trim()).filter(Boolean);
+  if(!names.length){msg('m1','الصق الأسماء أولا.');return}
+  fname='نقاط';aoa=[['الاسم','النقطة','الملاحظة'],...names.map(n=>[n,'',''])];
+  ws=XLSX.utils.aoa_to_sheet(aoa);wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'النقاط');R0=C0=0;
+  cfg={c1:-1,c2:0,cg:1,cr:2,h:0,sheet:'النقاط'};scale=20;begin(true);
+};
+$('start').onclick=()=>{
+  cfg={c1:+$('c1').value,c2:+$('c2').value,cg:+$('cg').value,cr:+$('cr').value,h:(+$('hdr').value||1)-1,sheet:$('sheet').value};
+  if(cfg.cg===cfg.c2||cfg.cg===cfg.c1){msg('m2','عمود النقطة يجب أن يختلف عن عمود الاسم.');return}
+  scale=+$('scale').value||20;begin(true);
+};
+function begin(fresh){
+  msg('m2','');students=[];
+  for(let r=cfg.h+1;r<aoa.length;r++){const a=aoa[r];
+    const nm=((cfg.c1>=0?String(a[cfg.c1]).trim()+' ':'')+String(a[cfg.c2]||'').trim()).trim();if(!nm)continue;
+    const g=a[cfg.cg];const rm=cfg.cr>=0?String(a[cfg.cr]||''):'';
+    students.push({r,name:nm,g:typeof g==='number'?String(g):String(g||''),rm,manual:!!rm})}
+  if(!students.length){msg('m2','لم أجد تلاميذ تحت سطر العناوين. تحقق من رقم السطر وعمود الاسم.');show('setup');return}
+  if(fresh){store.set('ma:wb',XLSX.write(wb,{type:'base64',bookType:'xlsx'}));store.set('ma:meta',JSON.stringify({fname,cfg,scale,thr}));save()}
+  show('entry');render();buildThr();stats();
+}
+function save(){store.set('ma:ent',JSON.stringify(students.map(s=>[s.g,s.rm,s.manual?1:0])))}
+function refreshResume(){
+  const m=store.get('ma:meta'),b=store.get('ma:wb');if(!m||!b){$('resume').classList.add('hide');return}
+  try{const d=JSON.parse(m);$('rinfo').textContent='الملف: '+d.fname;$('resume').classList.remove('hide')}catch(e){}
+}
+$('rbtn').onclick=()=>{
+  try{const d=JSON.parse(store.get('ma:meta'));fname=d.fname;cfg=d.cfg;scale=d.scale;if(d.thr)thr=d.thr;
+    wb=XLSX.read(store.get('ma:wb'),{type:'base64'});ws=wb.Sheets[cfg.sheet]||wb.Sheets[wb.SheetNames[0]];
+    const rg=XLSX.utils.decode_range(ws['!ref']||'A1');R0=rg.s.r;C0=rg.s.c;aoa=XLSX.utils.sheet_to_json(ws,{header:1,defval:'',blankrows:true});
+    begin(false);const e=JSON.parse(store.get('ma:ent')||'[]');
+    students.forEach((s,i)=>{if(e[i]){s.g=e[i][0];s.rm=e[i][1];s.manual=!!e[i][2]}});render();stats();
+  }catch(err){msg('m1','تعذر استرجاع العمل السابق.')}
+};
+function cls(g,s){const p=parse(g);g.className=g.className.replace(/ (ok|low|bad)/g,'');return p}
+function paint(el,v){const p=parse(v);el.classList.remove('ok','low','bad');if(p.bad)el.classList.add('bad');else if(p.v!=null)el.classList.add(p.v>=scale/2?'ok':'low')}
+function render(){
+  const L=$('list');L.innerHTML='';
+  students.forEach((s,i)=>{
+    const d=document.createElement('div');d.className='st';d.dataset.i=i;
+    const top=document.createElement('div');top.className='top';
+    const n=document.createElement('span');n.className='n';n.textContent=i+1;
+    const nm=document.createElement('span');nm.className='nm';nm.textContent=s.name;
+    const g=document.createElement('input');g.className='g';g.inputMode='decimal';g.value=s.g;g.dataset.i=i;g.placeholder='—';g.enterKeyHint='next';
+    const rm=document.createElement('input');rm.className='rm';rm.value=s.rm;rm.placeholder='الملاحظة';
+    g.oninput=()=>{s.g=g.value;const p=parse(g.value);paint(g,g.value);
+      if(!s.manual){s.rm=p.abs?'غائب':(p.v!=null?auto(p.v):'');rm.value=s.rm}stats();save()};
+    rm.oninput=()=>{s.rm=rm.value;s.manual=rm.value.trim()!=='';save()};
+    g.onkeydown=rm.onkeydown=ev=>{if(ev.key==='Enter'){ev.preventDefault();nextG(i)}};
+    g.onfocus=()=>g.select();paint(g,s.g);
+    top.append(n,nm,g);d.append(top,rm);L.appendChild(d);
+  });
+}
+function nextG(i){for(let j=i+1;j<students.length;j++){const e=document.querySelector('input.g[data-i="'+j+'"]');if(e&&!e.closest('.st').classList.contains('hide')){e.focus();e.scrollIntoView({block:'center'});return}}document.activeElement.blur()}
+function stats(){
+  let c=0,sum=0,ps=0,n=0;
+  students.forEach(s=>{const p=parse(s.g);if(p.v!=null){c++;n++;sum+=p.v;if(p.v>=scale/2)ps++}else if(p.abs)c++});
+  $('cnt').textContent=c;$('tot').textContent=students.length;$('avg').textContent=n?(sum/n).toFixed(2):'—';$('pass').textContent=n?ps+'/'+n:'—';
+  $('pb').style.width=(students.length?c/students.length*100:0)+'%';
+}
+$('q').oninput=()=>{const t=$('q').value.trim();document.querySelectorAll('.st').forEach(d=>d.classList.toggle('hide',!!t&&!students[+d.dataset.i].name.includes(t)))};
+function buildThr(){
+  const T=$('thr');T.innerHTML='';
+  thr.forEach(x=>{const w=document.createElement('div');w.className='thr';
+    const p=document.createElement('input');p.type='number';p.value=x.p;p.inputMode='numeric';
+    const t=document.createElement('input');t.value=x.t;
+    const upd=()=>{thr.sort((a,b)=>b.p-a.p);const m=JSON.parse(store.get('ma:meta')||'{}');m.thr=thr;store.set('ma:meta',JSON.stringify(m))};
+    p.oninput=()=>{x.p=+p.value||0;upd()};t.oninput=()=>{x.t=t.value;upd()};w.append(p,t);T.appendChild(w)});
+}
+const isNative=()=>window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform();
+$('exp').onclick=async()=>{
+  msg('m3','');let bad=0;
+  students.forEach(s=>{const R=s.r+R0,p=parse(s.g);if(p.bad){bad++;return}
+    if(p.v!=null)ws[XLSX.utils.encode_cell({r:R,c:cfg.cg+C0})]={t:'n',v:p.v};
+    else if(p.abs)ws[XLSX.utils.encode_cell({r:R,c:cfg.cg+C0})]={t:'s',v:'غ'};
+    if(cfg.cr>=0&&s.rm.trim())ws[XLSX.utils.encode_cell({r:R,c:cfg.cr+C0})]={t:'s',v:s.rm.trim()}});
+  const name='نقاط_'+fname.replace(/[^\w\u0600-\u06FF\- ]/g,'')+'.xlsx';
+  try{
+    const b64=XLSX.write(wb,{type:'base64',bookType:'xlsx'});
+    if(isNative()){
+      const {Filesystem,Share}=Capacitor.Plugins;
+      const r=await Filesystem.writeFile({path:name,data:b64,directory:'CACHE'});
+      await Share.share({title:name,url:r.uri,dialogTitle:'حفظ أو إرسال الملف'});
+    }else{
+      const bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+      const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([u],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=name;a.click();
+    }
+    if(bad)msg('m3','تنبيه: '+bad+' نقطة غير صالحة لم تُكتب في الملف.');
+  }catch(err){if(!/cancel/i.test(String(err&&err.message||err)))msg('m3','تعذر تصدير الملف. حاول مرة أخرى.')}
+};
+refreshResume();
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
